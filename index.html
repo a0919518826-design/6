@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>記憶翻牌小遊戲</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            color: white;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            font-size: 24px;
+        }
+
+        .stats {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(4, 75px);
+            grid-gap: 12px;
+            perspective: 1000px;
+        }
+
+        @media (min-width: 400px) {
+            .game-board {
+                grid-template-columns: repeat(4, 90px);
+                grid-gap: 15px;
+            }
+        }
+
+        .card {
+            width: 100%;
+            height: 95px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.5s;
+            cursor: pointer;
+        }
+
+        @media (min-width: 400px) {
+            .card {
+                height: 110px;
+            }
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .card-back {
+            background-color: #1e3a8a;
+            border: 2px white solid;
+        }
+
+        .card-back::after {
+            content: "?";
+            color: rgba(255,255,255,0.4);
+            font-size: 2.2rem;
+            font-weight: bold;
+        }
+
+        .card-front {
+            background-color: #ffffff;
+            transform: rotateY(180deg);
+        }
+
+        #restart-btn {
+            margin-top: 25px;
+            padding: 10px 25px;
+            font-size: 1rem;
+            font-weight: bold;
+            background-color: #ff7a00;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        #restart-btn:hover {
+            background-color: #ff9500;
+        }
+
+        #restart-btn:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+    <h1>記憶翻牌對對碰</h1>
+    <div class="stats">翻牌次數：<span id="moves">0</span> 次</div>
+
+    <div class="game-board" id="board"></div>
+
+    <button id="restart-btn" onclick="resetGame()">重新開始</button>
+
+    <script>
+        const emojis = ['🎮', '🎮', '🚀', '🚀', '🐱', '🐱', '🍕', '🍕', '💎', '💎', '🦊', '🦊', '👻', '👻', '🍀', '🍀'];
+        let shuffledEmojis = [];
+        let flippedCards = [];
+        let matchedCount = 0;
+        let moves = 0;
+        let isLockBoard = false;
+
+        const board = document.getElementById('board');
+        const movesDisplay = document.getElementById('moves');
+
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        function initGame() {
+            board.innerHTML = '';
+            shuffledEmojis = shuffle([...emojis]);
+            flippedCards = [];
+            matchedCount = 0;
+            moves = 0;
+            isLockBoard = false;
+            movesDisplay.textContent = moves;
+
+            shuffledEmojis.forEach((emoji, index) => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.index = index;
+                card.dataset.emoji = emoji;
+
+                card.innerHTML = `
+                    <div class="card-face card-back"></div>
+                    <div class="card-face card-front">${emoji}</div>
+                `;
+
+                card.addEventListener('click', flipCard);
+                board.appendChild(card);
+            });
+        }
+
+        function flipCard() {
+            if (isLockBoard) return;
+            if (this.classList.contains('flipped')) return;
+            if (flippedCards.length >= 2) return;
+
+            this.classList.add('flipped');
+            flippedCards.push(this);
+
+            if (flippedCards.length === 2) {
+                moves++;
+                movesDisplay.textContent = moves;
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            const [card1, card2] = flippedCards;
+            const isMatch = card1.dataset.emoji === card2.dataset.emoji;
+
+            if (isMatch) {
+                matchedCount += 2;
+                flippedCards = [];
+                if (matchedCount === emojis.length) {
+                    setTimeout(() => {
+                        alert(`恭喜通關！你總共花了 ${moves} 次翻牌。`);
+                    }, 500);
+                }
+            } else {
+                isLockBoard = true;
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    flippedCards = [];
+                    isLockBoard = false;
+                }, 1000);
+            }
+        }
+
+        function resetGame() {
+            initGame();
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
